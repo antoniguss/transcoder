@@ -27,7 +27,7 @@ func main() {
 }
 
 func run(ctx context.Context, w io.Writer, args []string) error {
-	logger := slog.New(slog.NewTextHandler(w, nil))
+	logger := slog.New(slog.NewTextHandler(w, &slog.HandlerOptions{Level: slog.LevelDebug}))
 
 	ctx, cancel := signal.NotifyContext(ctx, os.Interrupt)
 	defer cancel()
