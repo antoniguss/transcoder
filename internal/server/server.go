@@ -7,7 +7,7 @@ import (
 
 func NewHandler(
 	logger *slog.Logger,
-	jobStore *JobStore,
+	jobStore JobStore,
 	runner *Runner,
 	dataDir string,
 ) http.Handler {

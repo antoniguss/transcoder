@@ -10,7 +10,7 @@ type StatusResponse struct {
 	Progress *float64 `json:"progress"`
 }
 
-func handleStatus(logger *slog.Logger, jobStore *JobStore) http.Handler {
+func handleStatus(logger *slog.Logger, jobStore JobStore) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
 		id := r.PathValue("id")
@@ -19,7 +19,7 @@ func handleStatus(logger *slog.Logger, jobStore *JobStore) http.Handler {
 			return
 		}
 
-		job, has := jobStore.GetByID(JobID(id))
+		job, has := jobStore.Get(r.Context(), JobID(id))
 		if !has {
 			http.NotFound(w, r)
 			return

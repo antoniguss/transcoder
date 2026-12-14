@@ -8,13 +8,12 @@ import (
 	"strings"
 )
 
-func handleHLS(logger *slog.Logger, jobStore *JobStore, dataDir string) http.Handler {
+func handleHLS(logger *slog.Logger, jobStore JobStore, dataDir string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		logger.Debug("serving HLS", "id", id, "path", filepath.Join(dataDir, id, "output", "hls"))
 
-
-		job, has := jobStore.GetByID(JobID(id))
+		job, has := jobStore.Get(r.Context(), JobID(id))
 		if !has {
 			http.NotFound(w, r)
 			return

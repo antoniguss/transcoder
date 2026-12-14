@@ -11,13 +11,13 @@ import (
 )
 
 type Runner struct {
-	store  *JobStore
+	store  JobStore
 	jobs   chan Job
 	logger *slog.Logger
 	wg     sync.WaitGroup
 }
 
-func NewRunner(ctx context.Context, store *JobStore, logger *slog.Logger, nWorkers int) *Runner {
+func NewRunner(ctx context.Context, store JobStore, logger *slog.Logger, nWorkers int) *Runner {
 	runner := &Runner{
 		store:  store,
 		jobs:   make(chan Job, 100),
@@ -46,12 +46,12 @@ func (runner *Runner) worker(ctx context.Context) {
 				return // channel close, exit
 			}
 
-			if err := runner.store.SetState(job.ID, StateTranscoding); err != nil {
+			if err := runner.store.SetState(ctx, job.ID, StateTranscoding); err != nil {
 				runner.logger.Error("changing state", "err", err, "job_id", job.ID)
 			}
 
 			onProgress := func(progress transcode.Progress) {
-				if err := runner.store.SetProgress(job.ID, progress); err != nil {
+				if err := runner.store.SetProgress(ctx, job.ID, progress); err != nil {
 					runner.logger.Error("updating progress", "err", err)
 				}
 			}
@@ -59,19 +59,18 @@ func (runner *Runner) worker(ctx context.Context) {
 			if err := processTranscode(ctx, &job, onProgress); err != nil {
 				runner.logger.Error("worker transcoding", "err", err)
 
-				if err := runner.store.SetState(job.ID, StateError); err != nil {
+				if err := runner.store.SetState(ctx, job.ID, StateError); err != nil {
 					runner.logger.Error("changing state", "err", err, "job_id", job.ID)
 				}
 
 			}
 
-			if err := runner.store.SetState(job.ID, StateDone); err != nil {
+			if err := runner.store.SetState(ctx, job.ID, StateDone); err != nil {
 				runner.logger.Error("changing state", "err", err, "job_id", job.ID)
 			}
 
 		}
 	}
-
 }
 
 func (runner *Runner) Run(ctx context.Context, nWorkers int) {

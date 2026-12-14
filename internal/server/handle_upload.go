@@ -22,7 +22,7 @@ const (
 	maxMemory     = 32 << 20 // 32 mIb
 )
 
-func handleUpload(logger *slog.Logger, jobStore *JobStore, runner *Runner, dataDir string) http.Handler {
+func handleUpload(logger *slog.Logger, jobStore JobStore, runner *Runner, dataDir string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, maxUploadSize)
 
@@ -75,7 +75,7 @@ func handleUpload(logger *slog.Logger, jobStore *JobStore, runner *Runner, dataD
 			},
 		}
 
-		if err := jobStore.AddJob(job); err != nil {
+		if err := jobStore.AddJob(r.Context(), job); err != nil {
 			logger.Error("adding job", "job_id", id, "err", err)
 			http.Error(w, "could not add job", http.StatusInternalServerError)
 			return

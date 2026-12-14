@@ -1,25 +1,39 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"sync"
 
 	"github.com/antoniguss/transcoder/main/internal/transcode"
 )
 
-type JobStore struct {
+type JobStore interface {
+	AddJob(ctx context.Context, job Job) error
+	SetProgress(ctx context.Context, id JobID, progress transcode.Progress) error
+	SetState(ctx context.Context, id JobID, state JobState) error
+	Get(ctx context.Context, id JobID) (Job, bool)
+}
+
+var ErrJobNotFound = errors.New("job not found")
+
+type MemoryStore struct {
 	mu   sync.Mutex
 	jobs map[JobID]Job
 }
 
-func (store *JobStore) SetProgress(id JobID, progress transcode.Progress) error {
+func NewJobStore() *MemoryStore {
+	return &MemoryStore{jobs: make(map[JobID]Job)}
+}
+
+func (store *MemoryStore) SetProgress(ctx context.Context, id JobID, progress transcode.Progress) error {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
 	job, has := store.jobs[id]
 
 	if !has {
-		return errors.New("job not found")
+		return ErrJobNotFound
 	}
 
 	job.Progress = progress
@@ -28,18 +42,14 @@ func (store *JobStore) SetProgress(id JobID, progress transcode.Progress) error 
 	return nil
 }
 
-func NewJobStore() *JobStore {
-	return &JobStore{jobs: make(map[JobID]Job)}
-}
-
-func (store *JobStore) GetByID(id JobID) (Job, bool) {
+func (store *MemoryStore) Get(ctx context.Context, id JobID) (Job, bool) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	val, has := store.jobs[id]
 	return val, has
 }
 
-func (store *JobStore) SetState(id JobID, state JobState) error {
+func (store *MemoryStore) SetState(ctx context.Context, id JobID, state JobState) error {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
@@ -53,7 +63,7 @@ func (store *JobStore) SetState(id JobID, state JobState) error {
 	return nil
 }
 
-func (store *JobStore) AddJob(job Job) error {
+func (store *MemoryStore) AddJob(ctx context.Context, job Job) error {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
